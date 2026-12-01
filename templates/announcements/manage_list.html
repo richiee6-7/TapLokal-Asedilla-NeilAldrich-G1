@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}TapLokal - Manage Announcements{% endblock %}
+
+{% block content %}
+<div class="card card-tl"><div class="card-body p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0" style="color: var(--tl-navy);">Announcements</h2>
+        <a href="{% url 'announcement_create' %}" class="btn btn-gold">Post an announcement</a>
+    </div>
+
+    <form method="get" class="row g-2 mb-3">
+        <div class="col-md-9"><input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search title or message"></div>
+        <div class="col-md-3"><button type="submit" class="btn btn-primary w-100">Search</button></div>
+    </form>
+
+    <div class="table-responsive">
+    <table class="table align-middle">
+        <thead><tr><th>Title</th><th>Type</th><th>Posted</th><th>Expires</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        {% for a in announcements %}
+            <tr>
+                <td>{{ a.title }}<br><small class="text-secondary">by {{ a.posted_by.full_name }}</small></td>
+                <td>{% if a.is_emergency %}<span class="badge text-bg-danger">Emergency</span>{% else %}General{% endif %}</td>
+                <td>{{ a.created_at|date:"M d, Y" }}</td>
+                <td>{% if a.expires_at %}{{ a.expires_at|date:"M d, Y h:i A" }}{% else %}Never{% endif %}</td>
+                <td>{% if a.is_current %}<span class="badge text-bg-success">Current</span>{% else %}<span class="badge text-bg-secondary">Expired</span>{% endif %}</td>
+                <td>
+                    <a href="{% url 'announcement_edit' a.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
+                    <a href="{% url 'announcement_delete' a.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
+                </td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="6" class="text-center text-secondary">No announcements found.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% include "includes/pagination.html" %}
+    <a href="{% url 'admin_panel' %}" class="btn btn-link">Back to admin panel</a>
+</div></div>
+{% endblock %}
