@@ -8,4 +8,7 @@
     </div>
     <div class="col-md-3"><label class="form-text">From</label>{{ filter_form.date_from }}</div>
     <div class="col-md-3"><label class="form-text">To</label>{{ filter_form.date_to }}</div>
+    <div class="col-md-3 d-flex align-items-end">
+        <div class="form-check">{{ filter_form.casualties }}<label class="form-check-label" for="{{ filter_form.casualties.id_for_label }}">Show only reports with casualties</label></div>
+    </div>
 </form>
