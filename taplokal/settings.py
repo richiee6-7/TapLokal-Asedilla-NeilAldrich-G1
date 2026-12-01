@@ -20,6 +20,7 @@ INSTALLED_APPS = [
     "accounts",
     "dashboard",
     "reports",
+    "announcements",
 ]
 
 MIDDLEWARE = [
@@ -85,4 +86,3 @@ AUTHENTICATION_BACKENDS = ["accounts.backends.FlexibleLoginBackend"]
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard"
 LOGOUT_REDIRECT_URL = "login"
-SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
