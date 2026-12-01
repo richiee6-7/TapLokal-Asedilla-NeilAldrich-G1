@@ -9,6 +9,7 @@ from django.views.generic import CreateView, ListView, RedirectView, TemplateVie
 from accounts.forms import StaffCreationForm
 from accounts.mixins import ResidentRequiredMixin, StaffRequiredMixin
 from accounts.models import CustomUser
+from announcements.models import Announcement
 from reports.models import HazardReport, ReportStatus
 
 
@@ -32,6 +33,10 @@ class ResidentDashboardView(ResidentRequiredMixin, TemplateView):
         context["in_review_reports"] = reports.filter(status=ReportStatus.IN_REVIEW).count()
         context["resolved_reports"] = reports.filter(status=ReportStatus.RESOLVED).count()
         context["recent_reports"] = reports.select_related("hazard_type")[:5]
+        context["recent_announcements"] = (
+            Announcement.objects.current().select_related("posted_by")
+            .order_by("-is_emergency", "-created_at")[:3]
+        )
         return context
 
 
@@ -51,6 +56,8 @@ class AdminPanelView(StaffRequiredMixin, TemplateView):
         context["pending_reports"] = reports.filter(status=ReportStatus.PENDING).count()
         context["in_review_reports"] = reports.filter(status=ReportStatus.IN_REVIEW).count()
         context["resolved_reports"] = reports.filter(status=ReportStatus.RESOLVED).count()
+        context["casualty_reports"] = reports.filter(has_casualties=True).count()
+        context["active_announcements"] = Announcement.objects.current().count()
         context["recent_reports"] = reports.select_related("hazard_type", "reported_by")[:5]
         return context
 
