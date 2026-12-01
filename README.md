@@ -9,12 +9,13 @@ role-based dashboards (Resident / Staff), and user profile.
 **Core feature (Project Development 2): Hazard Reporting**
 Residents report a barangay hazard (flood, downed wires, uncollected trash, …) by choosing
 a hazard type, pinning the location on a map, entering the street address and description,
-and optionally uploading a photo. If someone was injured or has died, they record how many people
-were injured or died, and the report is flagged for staff. They can search/filter their reports, watch each report's
+and optionally uploading a photo. They can search/filter their reports, watch each report's
 status timeline, and edit or delete a report while it is still *Pending*.
 Barangay staff see every report in the Admin Panel, search and filter them by keyword,
 status, type, and date, open a report to update its status (Pending → In Review → Resolved)
 with remarks, and manage the hazard types (add, edit, activate/deactivate).
+Legacy casualty columns remain stored to preserve existing report data, but are not exposed
+in the resident or staff report interface.
 
 Business rules implemented: only logged-in residents can file reports; each report is linked
 to its author; residents only see and change their own reports; edit/delete only while

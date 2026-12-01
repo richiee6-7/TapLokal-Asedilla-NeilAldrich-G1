@@ -16,7 +16,6 @@
                 <h2 class="mb-0" style="color: var(--tl-navy);">Report #{{ report.pk }} - {{ report.hazard_type.name }}</h2>
                 {% include "includes/status_badge.html" with status=report.status %}
             </div>
-            {% include "includes/casualty_alert.html" %}
             <dl class="row">
                 <dt class="col-sm-4">Reported by</dt><dd class="col-sm-8">{{ report.reported_by.full_name }} ({{ report.reported_by.mobile_number }})</dd>
                 <dt class="col-sm-4">Address</dt><dd class="col-sm-8">{{ report.street_address }}</dd>
@@ -33,11 +32,15 @@
     <div class="col-lg-5">
         <div class="card card-tl mb-4"><div class="card-body p-4">
             <h3 class="h5 mb-3" style="color: var(--tl-navy);">Update status</h3>
+            {% if form.fields.status.choices %}
             <form method="post" novalidate>
                 {% csrf_token %}
                 {% include "includes/form_fields.html" %}
                 <button type="submit" class="btn btn-primary">Update status</button>
             </form>
+            {% else %}
+            <p class="text-secondary mb-0">This report has completed its status workflow.</p>
+            {% endif %}
         </div></div>
         <div class="card card-tl"><div class="card-body p-4">
             <h3 class="h5 mb-3" style="color: var(--tl-navy);">Status timeline</h3>

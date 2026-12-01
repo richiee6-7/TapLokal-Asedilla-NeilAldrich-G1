@@ -30,6 +30,7 @@ class StaffReportDetailView(StaffRequiredMixin, DetailView):
     model = HazardReport
     template_name = "reports/staff_report_detail.html"
     context_object_name = "report"
+    http_method_names = ["get", "post", "head", "options"]
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -38,15 +39,17 @@ class StaffReportDetailView(StaffRequiredMixin, DetailView):
         return context
 
     def post(self, request, *args, **kwargs):
-        self.object = self.get_object()
-        form = StatusUpdateForm(request.POST, report=self.object)
-        if not form.is_valid():
-            messages.error(request, "The status was not updated. Please fix the errors below.")
-            return self.render_to_response(self.get_context_data(form=form))
-
-        new_status = form.cleaned_data["status"]
         with transaction.atomic():
-            report = self.object
+            report = get_object_or_404(
+                HazardReport.objects.select_for_update(), pk=kwargs["pk"]
+            )
+            self.object = report
+            form = StatusUpdateForm(request.POST, report=report)
+            if not form.is_valid():
+                messages.error(request, "The status was not updated. Please fix the errors below.")
+                return self.render_to_response(self.get_context_data(form=form))
+
+            new_status = form.cleaned_data["status"]
             report.status = new_status
             # BR-09: resolved_at is set only while the report is RESOLVED.
             report.resolved_at = timezone.now() if new_status == ReportStatus.RESOLVED else None
@@ -72,6 +75,7 @@ class HazardTypeCreateView(StaffRequiredMixin, CreateView):
     form_class = HazardTypeForm
     template_name = "reports/hazard_type_form.html"
     success_url = reverse_lazy("hazard_types")
+    http_method_names = ["get", "post", "head", "options"]
 
     def form_valid(self, form):
         messages.success(self.request, "Hazard type added.")
@@ -92,6 +96,7 @@ class HazardTypeUpdateView(StaffRequiredMixin, UpdateView):
     form_class = HazardTypeForm
     template_name = "reports/hazard_type_form.html"
     success_url = reverse_lazy("hazard_types")
+    http_method_names = ["get", "post", "head", "options"]
 
     def form_valid(self, form):
         messages.success(self.request, "Hazard type updated.")

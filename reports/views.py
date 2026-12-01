@@ -45,6 +45,7 @@ class MyReportsView(ResidentRequiredMixin, FilteredReportListMixin, ListView):
 class ReportCreateView(ResidentRequiredMixin, CreateView):
     form_class = HazardReportForm
     template_name = "reports/report_form.html"
+    http_method_names = ["get", "post", "head", "options"]
 
     def form_valid(self, form):
         with transaction.atomic():
@@ -56,12 +57,6 @@ class ReportCreateView(ResidentRequiredMixin, CreateView):
                 changed_by=self.request.user, remarks="Report submitted",
             )
         messages.success(self.request, f"Hazard report #{self.object.pk} was submitted successfully.")
-        if self.object.has_casualties:
-            messages.warning(
-                self.request,
-                "This report involves people who were injured or have died. If help is "
-                "still needed, please call the national emergency hotline 911 immediately.",
-            )
         return response
 
     def form_invalid(self, form):
@@ -106,6 +101,7 @@ class ReportDetailView(ResidentRequiredMixin, OwnReportMixin, DetailView):
 class ReportUpdateView(ResidentRequiredMixin, PendingOnlyMixin, OwnReportMixin, UpdateView):
     form_class = HazardReportForm
     template_name = "reports/report_form.html"
+    http_method_names = ["get", "post", "head", "options"]
 
     def form_valid(self, form):
         messages.success(self.request, "Hazard report updated successfully.")
@@ -128,10 +124,15 @@ class ReportDeleteView(ResidentRequiredMixin, PendingOnlyMixin, OwnReportMixin, 
     template_name = "reports/report_confirm_delete.html"
     context_object_name = "report"
     success_url = reverse_lazy("my_reports")
+    http_method_names = ["get", "post", "head", "options"]
 
     def form_valid(self, form):
-        report = self.object
-        if report.photo:
-            report.photo.delete(save=False)
+        with transaction.atomic():
+            report = self.object
+            photo_name = report.photo.name if report.photo else None
+            photo_storage = report.photo.storage if report.photo else None
+            if photo_name:
+                transaction.on_commit(lambda: photo_storage.delete(photo_name))
+            response = super().form_valid(form)
         messages.success(self.request, f"Hazard report #{report.pk} was deleted.")
-        return super().form_valid(form)
+        return response
