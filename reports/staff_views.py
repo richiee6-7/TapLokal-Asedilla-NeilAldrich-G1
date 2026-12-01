@@ -9,6 +9,8 @@ from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from accounts.mixins import StaffRequiredMixin
 
+from notifications.services import notify_status_change
+
 from .models import HazardReport, HazardType, ReportStatus, StatusHistory
 from .staff_forms import HazardTypeForm, StatusUpdateForm
 from .views import FilteredReportListMixin
@@ -49,10 +51,11 @@ class StaffReportDetailView(StaffRequiredMixin, DetailView):
             # BR-09: resolved_at is set only while the report is RESOLVED.
             report.resolved_at = timezone.now() if new_status == ReportStatus.RESOLVED else None
             report.save(update_fields=["status", "resolved_at"])
-            StatusHistory.objects.create(
+            history = StatusHistory.objects.create(
                 report=report, status=new_status, changed_by=request.user,
                 remarks=form.cleaned_data["remarks"],
             )
+            notify_status_change(history)  # tell the resident who filed the report
         messages.success(request, f"Report #{report.pk} is now {report.get_status_display()}.")
         return redirect("staff_report_detail", pk=report.pk)
 

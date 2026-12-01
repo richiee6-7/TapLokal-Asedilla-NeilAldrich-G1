@@ -21,6 +21,7 @@ INSTALLED_APPS = [
     "dashboard",
     "reports",
     "announcements",
+    "notifications",
 ]
 
 MIDDLEWARE = [
@@ -45,6 +46,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "notifications.context_processors.unread_notifications",
             ],
         },
     },
@@ -86,3 +88,4 @@ AUTHENTICATION_BACKENDS = ["accounts.backends.FlexibleLoginBackend"]
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard"
 LOGOUT_REDIRECT_URL = "login"
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"

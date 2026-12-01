@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.db import transaction
 from django.db.models import Q
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
@@ -6,6 +7,8 @@ from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 from accounts.mixins import ResidentRequiredMixin, StaffRequiredMixin
 
 from .forms import AnnouncementForm
+from notifications.services import notify_new_announcement
+
 from .models import Announcement
 
 
@@ -46,8 +49,13 @@ class AnnouncementCreateView(StaffRequiredMixin, CreateView):
 
     def form_valid(self, form):
         form.instance.posted_by = self.request.user
-        response = super().form_valid(form)
-        messages.success(self.request, "The announcement was posted.")
+        with transaction.atomic():
+            response = super().form_valid(form)
+            notified = notify_new_announcement(self.object)
+        messages.success(
+            self.request,
+            f"The announcement was posted and {notified} resident{'s' if notified != 1 else ''} notified.",
+        )
         return response
 
     def form_invalid(self, form):
