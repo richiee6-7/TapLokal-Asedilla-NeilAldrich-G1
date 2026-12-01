@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}TapLokal - Notifications{% endblock %}
+
+{% block content %}
+<div class="card card-tl"><div class="card-body p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0" style="color: var(--tl-navy);">Notifications</h2>
+        <form method="post" action="{% url 'notifications_read_all' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Mark all as read</button>
+        </form>
+    </div>
+    <ul class="list-group mb-3">
+        {% for n in notifications %}
+        <li class="list-group-item d-flex justify-content-between align-items-center {% if not n.is_read %}list-group-item-warning{% endif %}">
+            <div>
+                {% if not n.is_read %}<span class="badge text-bg-danger me-1">New</span>{% endif %}
+                {{ n.message }}
+                <br><small class="text-secondary">{{ n.created_at|date:"M d, Y h:i A" }}</small>
+            </div>
+            <form method="post" action="{% url 'notification_open' n.pk %}" class="ms-3">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-primary">View</button>
+            </form>
+        </li>
+        {% empty %}
+        <li class="list-group-item text-secondary">You have no notifications yet.</li>
+        {% endfor %}
+    </ul>
+    {% include "includes/pagination.html" %}
+</div></div>
+{% endblock %}

@@ -20,6 +20,20 @@
 
 <div class="card card-tl mb-4"><div class="card-body p-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="h5 mb-0" style="color: var(--tl-navy);">Unread notifications</h3>
+        <a href="{% url 'notifications' %}" class="btn btn-sm btn-outline-primary">View all</a>
+    </div>
+    <ul class="list-group">
+        {% for n in unread_notifications %}
+        <li class="list-group-item list-group-item-warning">{{ n.message }}<br><small class="text-secondary">{{ n.created_at|date:"M d, Y h:i A" }}</small></li>
+        {% empty %}
+        <li class="list-group-item text-secondary">You have no unread notifications.</li>
+        {% endfor %}
+    </ul>
+</div></div>
+
+<div class="card card-tl mb-4"><div class="card-body p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
         <h3 class="h5 mb-0" style="color: var(--tl-navy);">Latest announcements</h3>
         <a href="{% url 'announcements' %}" class="btn btn-sm btn-outline-primary">View all</a>
     </div>

@@ -10,6 +10,7 @@ from accounts.forms import StaffCreationForm
 from accounts.mixins import ResidentRequiredMixin, StaffRequiredMixin
 from accounts.models import CustomUser
 from announcements.models import Announcement
+from notifications.models import Notification
 from reports.models import HazardReport, ReportStatus
 
 
@@ -33,6 +34,9 @@ class ResidentDashboardView(ResidentRequiredMixin, TemplateView):
         context["in_review_reports"] = reports.filter(status=ReportStatus.IN_REVIEW).count()
         context["resolved_reports"] = reports.filter(status=ReportStatus.RESOLVED).count()
         context["recent_reports"] = reports.select_related("hazard_type")[:5]
+        context["unread_notifications"] = Notification.objects.filter(
+            user=self.request.user, is_read=False
+        )[:5]
         context["recent_announcements"] = (
             Announcement.objects.current().select_related("posted_by")
             .order_by("-is_emergency", "-created_at")[:3]
