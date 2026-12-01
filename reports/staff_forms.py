@@ -15,9 +15,12 @@ class StatusUpdateForm(BootstrapFormMixin, forms.Form):
     def __init__(self, *args, report, **kwargs):
         super().__init__(*args, **kwargs)
         self.report = report
-        # Only statuses different from the current one can be chosen.
+        next_status = {
+            ReportStatus.PENDING: ReportStatus.IN_REVIEW,
+            ReportStatus.IN_REVIEW: ReportStatus.RESOLVED,
+        }.get(report.status)
         self.fields["status"].choices = [
-            (value, label) for value, label in ReportStatus.choices if value != report.status
+            (value, label) for value, label in ReportStatus.choices if value == next_status
         ]
 
 
@@ -30,6 +33,8 @@ class HazardTypeForm(BootstrapFormMixin, forms.ModelForm):
 
     def clean_name(self):
         name = self.cleaned_data["name"].strip()
+        if not name:
+            raise forms.ValidationError("Enter a hazard type name.")
         if HazardType.objects.filter(name__iexact=name).exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError("A hazard type with this name already exists.")
         return name
