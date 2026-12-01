@@ -56,7 +56,8 @@ class HazardReport(models.Model):
     )
     photo = models.ImageField(upload_to="hazard_photos/", blank=True, null=True)
     has_casualties = models.BooleanField(
-        default=False, help_text="Indicates that someone was injured or has died in this accident or incident."
+        default=False,
+        help_text="Indicates that someone was injured or has died in this accident or incident.",
     )
     injured_count = models.PositiveSmallIntegerField(
         default=0, validators=[MaxValueValidator(999)]
@@ -86,8 +87,6 @@ class HazardReport(models.Model):
                 condition=models.Q(status__in=["PENDING", "IN_REVIEW", "RESOLVED"]),
                 name="hazard_reports_status_valid",
             ),
-            # Casualty counts are recorded only when the report involves casualties,
-            # and a casualty report must have at least one injured or dead person.
             models.CheckConstraint(
                 condition=(
                     models.Q(has_casualties=True)
@@ -112,10 +111,6 @@ class HazardReport(models.Model):
                 name="hazard_reports_resolved_at_consistent",
             ),
         ]
-
-    @property
-    def casualty_total(self):
-        return self.injured_count + self.deaths_count
 
     @property
     def is_editable(self):

@@ -60,7 +60,6 @@ class AdminPanelView(StaffRequiredMixin, TemplateView):
         context["pending_reports"] = reports.filter(status=ReportStatus.PENDING).count()
         context["in_review_reports"] = reports.filter(status=ReportStatus.IN_REVIEW).count()
         context["resolved_reports"] = reports.filter(status=ReportStatus.RESOLVED).count()
-        context["casualty_reports"] = reports.filter(has_casualties=True).count()
         context["active_announcements"] = Announcement.objects.current().count()
         context["recent_reports"] = reports.select_related("hazard_type", "reported_by")[:5]
         return context

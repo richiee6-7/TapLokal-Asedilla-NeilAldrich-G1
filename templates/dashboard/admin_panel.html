@@ -13,8 +13,6 @@
         <div class="col-6 col-md-3"><div class="stat-box"><strong>{{ pending_reports }}</strong>Pending</div></div>
         <div class="col-6 col-md-3"><div class="stat-box"><strong>{{ in_review_reports }}</strong>In review</div></div>
         <div class="col-6 col-md-3"><div class="stat-box"><strong>{{ resolved_reports }}</strong>Resolved</div></div>
-        <div class="col-12"><div class="stat-box"><strong class="text-danger">{{ casualty_reports }}</strong>Reports with casualties
-            <a href="{% url 'staff_reports' %}?casualties=on" class="ms-2">View</a></div></div>
     </div>
 
     <h3 class="h6 text-secondary">Accounts</h3>
@@ -40,7 +38,7 @@
         <tbody>
         {% for report in recent_reports %}
             <tr>
-                <td>{{ report.pk }}</td><td>{{ report.hazard_type.name }} {% include "includes/casualty_badge.html" %}</td><td>{{ report.reported_by.full_name }}</td>
+                <td>{{ report.pk }}</td><td>{{ report.hazard_type.name }}</td><td>{{ report.reported_by.full_name }}</td>
                 <td>{% include "includes/status_badge.html" with status=report.status %}</td>
                 <td>{{ report.created_at|date:"M d, Y" }}</td>
                 <td><a href="{% url 'staff_report_detail' report.pk %}" class="btn btn-sm btn-outline-primary">Open</a></td>

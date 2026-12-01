@@ -49,6 +49,7 @@ class ProfileView(LoginRequiredMixin, UpdateView):
     form_class = ProfileForm
     template_name = "profile.html"
     success_url = reverse_lazy("profile")
+    http_method_names = ["get", "post", "head", "options"]
 
     def get_object(self, queryset=None):
         # Always the logged-in user, so nobody can view/edit another profile.

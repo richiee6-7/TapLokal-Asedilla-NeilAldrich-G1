@@ -1,7 +1,0 @@
-{% if report.has_casualties %}
-<div class="alert alert-danger" role="alert">
-    <strong>Casualties reported:</strong>
-    {{ report.injured_count }} {{ report.injured_count|pluralize:"person,people" }} injured and
-    {{ report.deaths_count }} {{ report.deaths_count|pluralize:"person,people" }} died.
-</div>
-{% endif %}
