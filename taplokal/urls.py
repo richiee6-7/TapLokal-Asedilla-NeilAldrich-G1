@@ -6,6 +6,8 @@ urlpatterns = [
     path("accounts/", include("accounts.urls")),
     path("", include("dashboard.urls")),
     path("", include("reports.urls")),
+    path("", include("announcements.urls")),
+    path("", include("notifications.urls")),
 ]
 
 if settings.DEBUG:

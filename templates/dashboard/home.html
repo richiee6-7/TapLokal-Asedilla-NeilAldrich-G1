@@ -18,6 +18,32 @@
     <a href="{% url 'profile' %}" class="btn btn-outline-secondary">My profile</a>
 </div></div>
 
+<div class="card card-tl mb-4"><div class="card-body p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="h5 mb-0" style="color: var(--tl-navy);">Unread notifications</h3>
+        <a href="{% url 'notifications' %}" class="btn btn-sm btn-outline-primary">View all</a>
+    </div>
+    <ul class="list-group">
+        {% for n in unread_notifications %}
+        <li class="list-group-item list-group-item-warning">{{ n.message }}<br><small class="text-secondary">{{ n.created_at|date:"M d, Y h:i A" }}</small></li>
+        {% empty %}
+        <li class="list-group-item text-secondary">You have no unread notifications.</li>
+        {% endfor %}
+    </ul>
+</div></div>
+
+<div class="card card-tl mb-4"><div class="card-body p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="h5 mb-0" style="color: var(--tl-navy);">Latest announcements</h3>
+        <a href="{% url 'announcements' %}" class="btn btn-sm btn-outline-primary">View all</a>
+    </div>
+    {% for announcement in recent_announcements %}
+        {% include "includes/announcement_card.html" %}
+    {% empty %}
+        <p class="text-secondary mb-0">There are no current announcements.</p>
+    {% endfor %}
+</div></div>
+
 <div class="card card-tl"><div class="card-body p-4">
     <h3 class="h5 mb-3" style="color: var(--tl-navy);">Recent reports</h3>
     <div class="table-responsive">

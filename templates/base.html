@@ -71,11 +71,14 @@
                         <li class="nav-item"><a class="nav-link" href="{% url 'admin_panel' %}">Admin Panel</a></li>
                         <li class="nav-item"><a class="nav-link" href="{% url 'staff_reports' %}">Hazard Reports</a></li>
                         <li class="nav-item"><a class="nav-link" href="{% url 'hazard_types' %}">Hazard Types</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'staff_announcements' %}">Announcements</a></li>
                         <li class="nav-item"><a class="nav-link" href="{% url 'manage_users' %}">Accounts</a></li>
                         {% else %}
                         <li class="nav-item"><a class="nav-link" href="{% url 'resident_dashboard' %}">My Dashboard</a></li>
                         <li class="nav-item"><a class="nav-link" href="{% url 'report_create' %}">Report a Hazard</a></li>
                         <li class="nav-item"><a class="nav-link" href="{% url 'my_reports' %}">My Reports</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'announcements' %}">Announcements</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'notifications' %}">Notifications{% if unread_notification_count %} <span class="badge text-bg-danger">{{ unread_notification_count }}</span>{% endif %}</a></li>
                         {% endif %}
                         <li class="nav-item"><a class="nav-link" href="{% url 'profile' %}">Profile</a></li>
                     {% endif %}

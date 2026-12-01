@@ -9,7 +9,8 @@ role-based dashboards (Resident / Staff), and user profile.
 **Core feature (Project Development 2): Hazard Reporting**
 Residents report a barangay hazard (flood, downed wires, uncollected trash, …) by choosing
 a hazard type, pinning the location on a map, entering the street address and description,
-and optionally uploading a photo. They can search/filter their reports, watch each report's
+and optionally uploading a photo. If someone was injured or has died, they record how many people
+were injured or died, and the report is flagged for staff. They can search/filter their reports, watch each report's
 status timeline, and edit or delete a report while it is still *Pending*.
 Barangay staff see every report in the Admin Panel, search and filter them by keyword,
 status, type, and date, open a report to update its status (Pending → In Review → Resolved)
@@ -22,11 +23,24 @@ status are enforced by CHECK constraints (BR-07, BR-08, BR-09); inactive hazard 
 be chosen for new reports and hazard types are deactivated, never deleted (BR-10); only staff
 can change statuses (BR-18).
 
+## Announcements
+Staff post, edit, and delete barangay announcements and emergency alerts, optionally with an
+expiry date (BR-19: it must be later than the posting date). Residents see the current
+announcements, with emergency alerts shown first, on their own page and on their dashboard.
+
+## Notifications
+Residents receive in-app notifications when a new announcement or emergency alert is posted
+and when staff change the status of one of their hazard reports. The navbar shows the unread
+count, and notifications can be opened (which marks them as read) or all marked as read at
+once. Each notification comes from exactly one source, an announcement or a status change (BR-20).
+
 ## Structure
 - `taplokal/` – settings and root URLs
 - `accounts/` – custom user, registration, login/logout, profile
 - `dashboard/` – role dashboards and the custom admin panel (Django admin is not used)
 - `reports/` – hazard types, hazard reports, status history
+- `announcements/` – announcements and emergency alerts
+- `notifications/` – in-app notifications for residents
 - `templates/` – `registration/`, `includes/`, `dashboard/`, `reports/`, base layout
 
 ## Setup

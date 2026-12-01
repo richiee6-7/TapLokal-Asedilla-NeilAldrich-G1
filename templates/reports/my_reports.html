@@ -18,7 +18,7 @@
         {% for report in reports %}
             <tr>
                 <td>{{ report.pk }}</td>
-                <td>{{ report.hazard_type.name }}</td>
+                <td>{{ report.hazard_type.name }} {% include "includes/casualty_badge.html" %}</td>
                 <td>{{ report.street_address|truncatechars:40 }}</td>
                 <td>{% include "includes/status_badge.html" with status=report.status %}</td>
                 <td>{{ report.created_at|date:"M d, Y" }}</td>
