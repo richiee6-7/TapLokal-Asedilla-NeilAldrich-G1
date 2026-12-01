@@ -56,6 +56,12 @@ class ReportCreateView(ResidentRequiredMixin, CreateView):
                 changed_by=self.request.user, remarks="Report submitted",
             )
         messages.success(self.request, f"Hazard report #{self.object.pk} was submitted successfully.")
+        if self.object.has_casualties:
+            messages.warning(
+                self.request,
+                "This report involves people who were injured or have died. If help is "
+                "still needed, please call the national emergency hotline 911 immediately.",
+            )
         return response
 
     def form_invalid(self, form):

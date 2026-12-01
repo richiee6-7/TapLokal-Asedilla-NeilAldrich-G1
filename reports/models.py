@@ -55,6 +55,15 @@ class HazardReport(models.Model):
         validators=[MinValueValidator(-180), MaxValueValidator(180)],
     )
     photo = models.ImageField(upload_to="hazard_photos/", blank=True, null=True)
+    has_casualties = models.BooleanField(
+        default=False, help_text="Indicates that someone was injured or has died in this accident or incident."
+    )
+    injured_count = models.PositiveSmallIntegerField(
+        default=0, validators=[MaxValueValidator(999)]
+    )
+    deaths_count = models.PositiveSmallIntegerField(
+        default=0, validators=[MaxValueValidator(999)]
+    )
     status = models.CharField(
         max_length=15, choices=ReportStatus.choices, default=ReportStatus.PENDING
     )
@@ -77,6 +86,23 @@ class HazardReport(models.Model):
                 condition=models.Q(status__in=["PENDING", "IN_REVIEW", "RESOLVED"]),
                 name="hazard_reports_status_valid",
             ),
+            # Casualty counts are recorded only when the report involves casualties,
+            # and a casualty report must have at least one injured or dead person.
+            models.CheckConstraint(
+                condition=(
+                    models.Q(has_casualties=True)
+                    | (models.Q(injured_count=0) & models.Q(deaths_count=0))
+                ),
+                name="hazard_reports_counts_need_casualties",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(has_casualties=False)
+                    | models.Q(injured_count__gt=0)
+                    | models.Q(deaths_count__gt=0)
+                ),
+                name="hazard_reports_casualties_have_counts",
+            ),
             # BR-09: resolved_at is set only when the status is RESOLVED
             models.CheckConstraint(
                 condition=(
@@ -86,6 +112,10 @@ class HazardReport(models.Model):
                 name="hazard_reports_resolved_at_consistent",
             ),
         ]
+
+    @property
+    def casualty_total(self):
+        return self.injured_count + self.deaths_count
 
     @property
     def is_editable(self):

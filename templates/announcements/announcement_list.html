@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}TapLokal - Announcements{% endblock %}
+
+{% block content %}
+<div class="card card-tl"><div class="card-body p-4">
+    <h2 class="mb-3" style="color: var(--tl-navy);">Barangay Announcements</h2>
+    {% for announcement in announcements %}
+        {% include "includes/announcement_card.html" %}
+    {% empty %}
+        <p class="text-secondary mb-0">There are no current announcements.</p>
+    {% endfor %}
+    {% include "includes/pagination.html" %}
+</div></div>
+{% endblock %}

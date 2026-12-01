@@ -1,0 +1,16 @@
+<div class="card mb-3 {% if announcement.is_emergency %}border-danger{% endif %}">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+            <h3 class="h5 mb-1">
+                {% if announcement.is_emergency %}<span class="badge text-bg-danger me-1">Emergency alert</span>{% endif %}
+                {{ announcement.title }}
+            </h3>
+            <small class="text-secondary text-nowrap ms-2">{{ announcement.created_at|date:"M d, Y h:i A" }}</small>
+        </div>
+        <p class="mb-2">{{ announcement.body|linebreaksbr }}</p>
+        <small class="text-secondary">
+            Posted by {{ announcement.posted_by.full_name|default:announcement.posted_by.username }}
+            {% if announcement.expires_at %}&middot; Expires {{ announcement.expires_at|date:"M d, Y h:i A" }}{% endif %}
+        </small>
+    </div>
+</div>
