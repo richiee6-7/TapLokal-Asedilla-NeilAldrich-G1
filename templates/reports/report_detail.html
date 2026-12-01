@@ -16,7 +16,6 @@
                 <h2 class="mb-0" style="color: var(--tl-navy);">Report #{{ report.pk }} - {{ report.hazard_type.name }}</h2>
                 {% include "includes/status_badge.html" with status=report.status %}
             </div>
-            {% include "includes/casualty_alert.html" %}
             <dl class="row">
                 <dt class="col-sm-4">Address</dt><dd class="col-sm-8">{{ report.street_address }}</dd>
                 <dt class="col-sm-4">Description</dt><dd class="col-sm-8">{{ report.description|linebreaksbr }}</dd>
