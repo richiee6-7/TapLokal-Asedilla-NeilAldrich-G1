@@ -13,26 +13,20 @@ class HazardReportForm(BootstrapFormMixin, forms.ModelForm):
     photo = forms.ImageField(
         required=False,
         label="Photo (optional)",
-        widget=forms.FileInput(attrs={"accept": "image/*"}),
+        widget=forms.FileInput(attrs={"accept": ".jpg,.jpeg,.png,image/jpeg,image/png"}),
         help_text=f"JPG or PNG, up to {MAX_PHOTO_MB} MB.",
     )
 
     class Meta:
         model = HazardReport
         fields = ["hazard_type", "street_address", "description",
-                  "has_casualties", "injured_count", "deaths_count",
                   "latitude", "longitude", "photo"]
         labels = {
-            "has_casualties": "Someone was injured or has died in this accident or incident",
-            "injured_count": "Number of people injured",
-            "deaths_count": "Number of people who died",
             "hazard_type": "Hazard type",
             "street_address": "Street address of the hazard",
         }
         widgets = {
             "description": forms.Textarea(attrs={"rows": 4}),
-            "injured_count": forms.NumberInput(attrs={"min": 0, "max": 999}),
-            "deaths_count": forms.NumberInput(attrs={"min": 0, "max": 999}),
             "latitude": forms.HiddenInput(),
             "longitude": forms.HiddenInput(),
         }
@@ -49,8 +43,6 @@ class HazardReportForm(BootstrapFormMixin, forms.ModelForm):
             types |= Q(pk=self.instance.hazard_type_id)
         self.fields["hazard_type"].queryset = HazardType.objects.filter(types)
         self.fields["hazard_type"].empty_label = "Select a hazard type"
-        self.fields["injured_count"].required = False
-        self.fields["deaths_count"].required = False
 
     def clean_street_address(self):
         value = self.cleaned_data["street_address"].strip()
@@ -64,25 +56,15 @@ class HazardReportForm(BootstrapFormMixin, forms.ModelForm):
             raise forms.ValidationError("Please describe the hazard (at least 10 characters).")
         return value
 
-    def clean(self):
-        cleaned = super().clean()
-        injured = cleaned.get("injured_count") or 0
-        deaths = cleaned.get("deaths_count") or 0
-        if cleaned.get("has_casualties"):
-            if injured + deaths < 1:
-                self.add_error(
-                    "injured_count",
-                    "Enter the number of people injured or who died (at least one).",
-                )
-        else:
-            injured = deaths = 0  # counts only apply to casualty reports
-        cleaned["injured_count"], cleaned["deaths_count"] = injured, deaths
-        return cleaned
-
     def clean_photo(self):
         photo = self.cleaned_data.get("photo")
-        if isinstance(photo, UploadedFile) and photo.size > MAX_PHOTO_MB * 1024 * 1024:
-            raise forms.ValidationError(f"The photo must be {MAX_PHOTO_MB} MB or smaller.")
+        if isinstance(photo, UploadedFile):
+            if photo.size > MAX_PHOTO_MB * 1024 * 1024:
+                raise forms.ValidationError(
+                    f"The photo must be {MAX_PHOTO_MB} MB or smaller."
+                )
+            if photo.image.format not in {"JPEG", "PNG"}:
+                raise forms.ValidationError("Upload a JPG or PNG image.")
         return photo
 
 
@@ -96,9 +78,16 @@ class ReportFilterForm(BootstrapFormMixin, forms.Form):
     hazard_type = forms.ModelChoiceField(
         required=False, queryset=HazardType.objects.all(), empty_label="All types"
     )
-    casualties = forms.BooleanField(required=False, label="Show only reports with casualties")
     date_from = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
     date_to = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
+
+    def clean(self):
+        cleaned = super().clean()
+        date_from = cleaned.get("date_from")
+        date_to = cleaned.get("date_to")
+        if date_from and date_to and date_from > date_to:
+            self.add_error("date_to", "The end date must be on or after the start date.")
+        return cleaned
 
     def filter(self, queryset, search_reporter=False):
         if not self.is_bound or not self.is_valid():
@@ -116,8 +105,6 @@ class ReportFilterForm(BootstrapFormMixin, forms.Form):
             queryset = queryset.filter(status=data["status"])
         if data["hazard_type"]:
             queryset = queryset.filter(hazard_type=data["hazard_type"])
-        if data["casualties"]:
-            queryset = queryset.filter(has_casualties=True)
         if data["date_from"]:
             queryset = queryset.filter(created_at__date__gte=data["date_from"])
         if data["date_to"]:

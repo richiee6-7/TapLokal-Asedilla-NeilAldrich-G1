@@ -10,5 +10,8 @@ urlpatterns = [
     path("", include("notifications.urls")),
 ]
 
+handler404 = "taplokal.views.handler404"
+handler500 = "taplokal.views.handler500"
+
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
