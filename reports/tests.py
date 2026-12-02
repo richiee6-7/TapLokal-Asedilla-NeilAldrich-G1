@@ -360,3 +360,88 @@ class HazardReportHardeningTests(TestCase):
 
         self.assertEqual(response.status_code, 500)
         self.assertContains(response, "Something went wrong", status_code=500)
+
+
+class ReportPhotoAccessTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        mk = lambda n, role: User.objects.create_user(
+            username=n, password="test-password-123", full_name=n.title(),
+            email=f"{n}@example.test", mobile_number=f"0917000{abs(hash(n)) % 10000:04d}", role=role)
+        cls.owner = mk("owner", User.Role.RESIDENT)
+        cls.other = mk("intruder", User.Role.RESIDENT)
+        cls.staff = mk("staffer", User.Role.STAFF)
+        cls.htype = HazardType.objects.create(name="Photo Test Hazard")
+
+    def setUp(self):
+        import tempfile
+        self._tmp = tempfile.TemporaryDirectory()
+        self._override = override_settings(MEDIA_ROOT=self._tmp.name)
+        self._override.enable()
+        buf = BytesIO()
+        Image.new("RGB", (10, 10), "red").save(buf, "PNG")
+        self.report = HazardReport.objects.create(
+            reported_by=self.owner, hazard_type=self.htype, description="A hazard here",
+            street_address="123 Test St", latitude=10.3, longitude=123.9,
+            photo=SimpleUploadedFile("secret.png", buf.getvalue(), content_type="image/png"))
+        self.url = reverse("report_photo", args=[self.report.pk])
+
+    def tearDown(self):
+        self._override.disable()
+        self._tmp.cleanup()
+
+    def test_anonymous_is_redirected_to_login(self):
+        r = Client().get(self.url)
+        self.assertEqual(r.status_code, 302)
+        self.assertIn("login", r["Location"])
+
+    def test_owner_can_view(self):
+        c = Client(); c.force_login(self.owner)
+        r = c.get(self.url)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(r["Content-Type"], "image/png")
+        r.close()
+
+    def test_staff_can_view(self):
+        c = Client(); c.force_login(self.staff)
+        r = c.get(self.url)
+        self.assertEqual(r.status_code, 200)
+        r.close()
+
+    def test_other_resident_gets_404(self):
+        c = Client(); c.force_login(self.other)
+        self.assertEqual(c.get(self.url).status_code, 404)
+
+    def test_no_public_media_route(self):
+        self.assertEqual(Client().get("/media/" + self.report.photo.name).status_code, 404)
+
+    def test_uploaded_name_is_random_with_real_extension(self):
+        buf = BytesIO()
+        Image.new("RGB", (10, 10), "blue").save(buf, "PNG")
+        upload = SimpleUploadedFile("../../evil.jpeg", buf.getvalue(), content_type="image/png")
+        form = HazardReportForm(
+            {"hazard_type": self.htype.pk, "street_address": "456 Test Street",
+             "description": "Long enough description", "latitude": "10.3", "longitude": "123.9"},
+            {"photo": upload})
+        self.assertTrue(form.is_valid(), form.errors)
+        name = form.cleaned_data["photo"].name
+        self.assertRegex(name, r"^[0-9a-f]{32}\.png$")
+
+    def test_replacing_photo_deletes_old_file(self):
+        import os
+        old_path = self.report.photo.path
+        self.assertTrue(os.path.exists(old_path))
+        buf = BytesIO()
+        Image.new("RGB", (10, 10), "green").save(buf, "PNG")
+        c = Client(); c.force_login(self.owner)
+        with self.captureOnCommitCallbacks(execute=True):
+            r = c.post(reverse("report_edit", args=[self.report.pk]), {
+                "hazard_type": self.htype.pk, "street_address": "123 Test St",
+                "description": "A hazard here", "latitude": "10.3", "longitude": "123.9",
+                "photo": SimpleUploadedFile("new.png", buf.getvalue(), content_type="image/png"),
+            })
+        self.assertEqual(r.status_code, 302, getattr(r, "context", None) and r.context["form"].errors)
+        self.report.refresh_from_db()
+        self.assertNotEqual(self.report.photo.path, old_path)
+        self.assertFalse(os.path.exists(old_path))

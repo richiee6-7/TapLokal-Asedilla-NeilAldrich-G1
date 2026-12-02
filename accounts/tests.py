@@ -123,3 +123,62 @@ class StandardAccountFeatureTests(TestCase):
         self.assertEqual(response.status_code, 405)
         self.resident.refresh_from_db()
         self.assertEqual(self.resident.full_name, "Test Resident")
+
+
+class IdentityCollisionTests(TestCase):
+    """Login accepts username, email or mobile, so these must never collide."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.victim = User.objects.create_user(
+            username="victim", password="test-password-123", full_name="Victim",
+            email="victim@example.test", mobile_number="09170000001")
+
+    def _signup_data(self, **over):
+        data = {"username": "newuser", "full_name": "New User", "email": "new@example.test",
+                "mobile_number": "09170000002", "purok": "1", "street_address": "Some Street 1",
+                "password1": "Str0ng-pass-987", "password2": "Str0ng-pass-987"}
+        data.update(over)
+        return data
+
+    def test_username_equal_to_someones_email_is_rejected(self):
+        r = self.client.post("/accounts/signup/", self._signup_data(username="victim@example.test"))
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(User.objects.filter(username="victim@example.test").exists())
+
+    def test_username_equal_to_someones_mobile_is_rejected(self):
+        r = self.client.post("/accounts/signup/", self._signup_data(username="09170000001"))
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(User.objects.filter(username="09170000001").exists())
+
+    def test_username_differing_only_in_case_is_rejected(self):
+        r = self.client.post("/accounts/signup/", self._signup_data(username="VICTIM"))
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(User.objects.filter(username__iexact="victim").count(), 1)
+
+    def test_email_equal_to_someones_username_is_rejected(self):
+        User.objects.create_user(username="a@b.test", password="x" * 12, full_name="A",
+                                 email="a2@example.test", mobile_number="09170000003")
+        r = self.client.post("/accounts/signup/", self._signup_data(email="a@b.test"))
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(User.objects.filter(email="a@b.test").exists())
+
+    def test_valid_signup_still_works(self):
+        r = self.client.post("/accounts/signup/", self._signup_data())
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(User.objects.filter(username="newuser").exists())
+
+    def test_login_by_username_email_and_mobile(self):
+        from django.contrib.auth import authenticate
+        for ident in ("victim", "VICTIM@example.test", "09170000001"):
+            self.assertEqual(authenticate(username=ident, password="test-password-123"), self.victim)
+        self.assertIsNone(authenticate(username="victim", password="wrong"))
+        self.assertIsNone(authenticate(username="nobody", password="whatever"))
+
+    def test_exact_username_beats_ambiguous_match(self):
+        # Legacy data (e.g. made with createsuperuser) can still contain a clash.
+        User.objects.create_user(username="Victim", password="other-pass-12345", full_name="V2",
+                                 email="v2@example.test", mobile_number="09170000004")
+        from django.contrib.auth import authenticate
+        self.assertEqual(authenticate(username="victim", password="test-password-123"), self.victim)
+        self.assertEqual(authenticate(username="Victim", password="other-pass-12345").username, "Victim")

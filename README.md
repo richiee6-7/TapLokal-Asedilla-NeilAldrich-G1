@@ -55,3 +55,22 @@ python manage.py createsuperuser # first staff account (superusers are STAFF)
 python manage.py runserver
 ```
 Residents sign up at `/accounts/signup/`. Uploaded photos are saved in `media/` (not committed).
+
+## Deployment
+TapLokal runs as a standard WSGI app (`gunicorn taplokal.wsgi`). The included `Procfile`
+works on Render, Railway, Heroku, and similar hosts.
+
+1. **Environment variables** (set in the host's dashboard, never in git; see `.env.example`):
+   `SECRET_KEY` (50+ random characters), `DEBUG=False`, `ALLOWED_HOSTS=<your-domain>`,
+   `CSRF_TRUSTED_ORIGINS=https://<your-domain>`, `BEHIND_PROXY=True`, and the `DB_*` values.
+2. **Build command:** `pip install -r requirements.txt`
+   **Start command:** `gunicorn taplokal.wsgi` (the `release` line in the `Procfile` runs
+   `migrate`; otherwise run `python manage.py migrate` once).
+3. **First staff account:** `python manage.py createsuperuser` (run it in the host's shell).
+   Residents sign up at `/accounts/signup/`.
+4. **Photos:** most hosts delete local files on every deploy. For persistent photos set the
+   `AWS_*` variables (S3 or Supabase Storage) or attach a persistent disk mounted at `media/`.
+   Photos are only ever served to the report's author and to staff, never from a public URL.
+
+Security settings (HTTPS redirect, HSTS, secure cookies) turn on automatically when
+`DEBUG=False`. Verify with `python manage.py check --deploy`.
