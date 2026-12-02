@@ -1,3 +1,5 @@
+import uuid
+
 from django import forms
 from django.core.files.uploadedfile import UploadedFile
 from django.db.models import Q
@@ -65,6 +67,8 @@ class HazardReportForm(BootstrapFormMixin, forms.ModelForm):
                 )
             if photo.image.format not in {"JPEG", "PNG"}:
                 raise forms.ValidationError("Upload a JPG or PNG image.")
+            # Random name (no guessable URLs) and an extension that matches the real format.
+            photo.name = f"{uuid.uuid4().hex}.{'png' if photo.image.format == 'PNG' else 'jpg'}"
         return photo
 
 
