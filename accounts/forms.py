@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.db import transaction
+from django.db.models import Q
 
 from .models import CustomUser, ResidentProfile
 
@@ -28,11 +29,35 @@ class BootstrapFormMixin:
 
 
 class UniqueEmailMixin:
+    """Login accepts a username, email or mobile number, so those three must never
+    collide (otherwise one account could lock another out of logging in)."""
+
+    def _others(self):
+        return CustomUser.objects.exclude(pk=self.instance.pk)
+
+    def clean_username(self):
+        parent = getattr(super(), "clean_username", None)
+        username = (parent() if parent else None) or self.cleaned_data.get("username")
+        if username and self._others().filter(
+            Q(username__iexact=username) | Q(email__iexact=username) | Q(mobile_number=username)
+        ).exists():
+            raise forms.ValidationError("That username is not available.")
+        return username
+
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
-        if CustomUser.objects.filter(email__iexact=email).exists():
+        others = self._others()
+        if others.filter(email__iexact=email).exists():
             raise forms.ValidationError("An account with this email already exists.")
+        if others.filter(username__iexact=email).exists():
+            raise forms.ValidationError("That email cannot be used.")
         return email
+
+    def clean_mobile_number(self):
+        mobile = self.cleaned_data["mobile_number"].strip()
+        if self._others().filter(username__iexact=mobile).exists():
+            raise forms.ValidationError("That mobile number cannot be used.")
+        return mobile
 
 
 class CustomUserCreationForm(UniqueEmailMixin, BootstrapFormMixin, UserCreationForm):
@@ -75,7 +100,7 @@ class StaffCreationForm(UniqueEmailMixin, BootstrapFormMixin, UserCreationForm):
         return user
 
 
-class ProfileForm(BootstrapFormMixin, forms.ModelForm):
+class ProfileForm(UniqueEmailMixin, BootstrapFormMixin, forms.ModelForm):
     """Edits the logged-in user's details (+ purok/address for residents)."""
 
     purok = forms.CharField(max_length=50)

@@ -1,10 +1,16 @@
+import mimetypes
+
 from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import transaction
-from django.shortcuts import redirect
+from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404, redirect
+from django.views import View
 from django.urls import reverse, reverse_lazy
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
 from accounts.mixins import ResidentRequiredMixin
+from accounts.models import CustomUser
 
 from .forms import HazardReportForm, ReportFilterForm
 from .models import HazardReport, ReportStatus, StatusHistory
@@ -104,8 +110,15 @@ class ReportUpdateView(ResidentRequiredMixin, PendingOnlyMixin, OwnReportMixin, 
     http_method_names = ["get", "post", "head", "options"]
 
     def form_valid(self, form):
+        with transaction.atomic():
+            old_photo = HazardReport.objects.get(pk=self.object.pk).photo
+            old_name, old_storage = old_photo.name, old_photo.storage
+            response = super().form_valid(form)
+            # A replaced photo must not stay behind in storage.
+            if old_name and "photo" in form.changed_data and self.object.photo.name != old_name:
+                transaction.on_commit(lambda: old_storage.delete(old_name))
         messages.success(self.request, "Hazard report updated successfully.")
-        return super().form_valid(form)
+        return response
 
     def form_invalid(self, form):
         messages.error(self.request, "The report was not updated. Please fix the errors below.")
@@ -135,4 +148,25 @@ class ReportDeleteView(ResidentRequiredMixin, PendingOnlyMixin, OwnReportMixin, 
                 transaction.on_commit(lambda: photo_storage.delete(photo_name))
             response = super().form_valid(form)
         messages.success(self.request, f"Hazard report #{report.pk} was deleted.")
+        return response
+
+
+class ReportPhotoView(LoginRequiredMixin, View):
+    """Serve a report photo only to its author and to staff (never a public URL)."""
+
+    http_method_names = ["get", "head"]
+
+    def get(self, request, pk):
+        reports = HazardReport.objects.exclude(photo="")
+        if request.user.role != CustomUser.Role.STAFF:
+            reports = reports.filter(reported_by=request.user)
+        report = get_object_or_404(reports, pk=pk)
+        try:
+            handle = report.photo.open("rb")
+        except (FileNotFoundError, OSError):
+            raise Http404("Photo not found.")
+        content_type = mimetypes.guess_type(report.photo.name)[0] or "application/octet-stream"
+        response = FileResponse(handle, content_type=content_type)
+        response["Cache-Control"] = "private, max-age=300"
+        response["X-Content-Type-Options"] = "nosniff"
         return response

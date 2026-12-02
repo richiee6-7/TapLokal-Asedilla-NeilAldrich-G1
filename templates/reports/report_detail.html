@@ -4,7 +4,7 @@
 {% block title %}TapLokal - Report #{{ report.pk }}{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
 <style>#map { height: 260px; border-radius: .5rem; }</style>
 {% endblock %}
 
@@ -23,7 +23,7 @@
                 <dt class="col-sm-4">Filed</dt><dd class="col-sm-8">{{ report.created_at|date:"M d, Y h:i A" }}</dd>
                 {% if report.resolved_at %}<dt class="col-sm-4">Resolved</dt><dd class="col-sm-8">{{ report.resolved_at|date:"M d, Y h:i A" }}</dd>{% endif %}
             </dl>
-            {% if report.photo %}<img src="{{ report.photo.url }}" alt="Hazard photo" class="img-fluid rounded mb-3">{% endif %}
+            {% if report.photo %}<img src="{% url 'report_photo' report.pk %}" alt="Hazard photo" class="img-fluid rounded mb-3">{% endif %}
             <div id="map" class="mb-3"></div>
 
             {% if report.is_editable %}
@@ -45,7 +45,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script>
     const pos = [{{ report.latitude|unlocalize }}, {{ report.longitude|unlocalize }}];
     const map = L.map("map").setView(pos, 17);
