@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 from PIL import Image
 
 from notifications.models import Notification
@@ -337,6 +338,73 @@ class HazardReportHardeningTests(TestCase):
         self.assertRedirects(
             response, reverse("staff_report_detail", args=[report.pk])
         )
+        report.refresh_from_db()
+        self.assertEqual(report.status, ReportStatus.RESOLVED)
+        self.assertIsNotNone(report.resolved_at)
+
+    def test_staff_always_has_status_choices(self):
+        self.client.force_login(self.staff)
+        expected = {
+            ReportStatus.PENDING: {ReportStatus.IN_REVIEW},
+            ReportStatus.IN_REVIEW: {ReportStatus.RESOLVED, ReportStatus.PENDING},
+            ReportStatus.RESOLVED: {ReportStatus.IN_REVIEW},
+        }
+        for status, choices in expected.items():
+            with self.subTest(status=status):
+                report = self.create_report(
+                    status=status,
+                    resolved_at=timezone.now() if status == ReportStatus.RESOLVED else None,
+                )
+                response = self.client.get(reverse("staff_report_detail", args=[report.pk]))
+                shown = {value for value, _ in response.context["form"].fields["status"].choices}
+                self.assertEqual(shown, choices)
+                self.assertContains(response, "Update status</button>")
+
+    def test_staff_can_reopen_resolved_report(self):
+        report = self.create_report(status=ReportStatus.RESOLVED, resolved_at=timezone.now())
+        self.client.force_login(self.staff)
+
+        response = self.client.post(
+            reverse("staff_report_detail", args=[report.pk]),
+            {"status": ReportStatus.IN_REVIEW, "remarks": "Hazard came back"},
+        )
+
+        self.assertRedirects(response, reverse("staff_report_detail", args=[report.pk]))
+        report.refresh_from_db()
+        self.assertEqual(report.status, ReportStatus.IN_REVIEW)
+        self.assertIsNone(report.resolved_at)
+        self.assertTrue(
+            StatusHistory.objects.filter(
+                report=report, status=ReportStatus.IN_REVIEW, changed_by=self.staff
+            ).exists()
+        )
+        self.assertTrue(
+            Notification.objects.filter(user=self.resident, history__report=report).exists()
+        )
+
+    def test_staff_can_move_review_back_to_pending(self):
+        report = self.create_report(status=ReportStatus.IN_REVIEW)
+        self.client.force_login(self.staff)
+
+        self.client.post(
+            reverse("staff_report_detail", args=[report.pk]),
+            {"status": ReportStatus.PENDING, "remarks": "Marked by mistake"},
+        )
+
+        report.refresh_from_db()
+        self.assertEqual(report.status, ReportStatus.PENDING)
+        self.assertIsNone(report.resolved_at)
+
+    def test_resolved_report_cannot_jump_straight_to_pending(self):
+        report = self.create_report(status=ReportStatus.RESOLVED, resolved_at=timezone.now())
+        self.client.force_login(self.staff)
+
+        response = self.client.post(
+            reverse("staff_report_detail", args=[report.pk]),
+            {"status": ReportStatus.PENDING, "remarks": ""},
+        )
+
+        self.assertEqual(response.status_code, 200)
         report.refresh_from_db()
         self.assertEqual(report.status, ReportStatus.RESOLVED)
         self.assertIsNotNone(report.resolved_at)
