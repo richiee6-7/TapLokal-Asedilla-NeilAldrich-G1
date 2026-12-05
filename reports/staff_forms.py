@@ -15,12 +15,16 @@ class StatusUpdateForm(BootstrapFormMixin, forms.Form):
     def __init__(self, *args, report, **kwargs):
         super().__init__(*args, **kwargs)
         self.report = report
-        next_status = {
-            ReportStatus.PENDING: ReportStatus.IN_REVIEW,
-            ReportStatus.IN_REVIEW: ReportStatus.RESOLVED,
-        }.get(report.status)
+        # Reports move forward one step at a time (no skipping Pending -> Resolved).
+        # Staff can also step back one status to correct a mistake, so the choices
+        # never run out (a Resolved report can be reopened to In Review).
+        allowed = {
+            ReportStatus.PENDING: [ReportStatus.IN_REVIEW],
+            ReportStatus.IN_REVIEW: [ReportStatus.RESOLVED, ReportStatus.PENDING],
+            ReportStatus.RESOLVED: [ReportStatus.IN_REVIEW],
+        }.get(report.status, [])
         self.fields["status"].choices = [
-            (value, label) for value, label in ReportStatus.choices if value == next_status
+            (value, label) for value, label in ReportStatus.choices if value in allowed
         ]
 
 
