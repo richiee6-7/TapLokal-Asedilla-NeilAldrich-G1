@@ -1,6 +1,13 @@
 # TapLokal – Web-Based Civic Ticketing and Localized Emergency Alerts
 
-CSIT327-G1 · Django (templates) + PostgreSQL/Supabase
+## Deployment Link
+https://taplokal.onrender.com
+
+## Test Accounts
+| Role     | Username     | Password        |
+|----------|--------------|-----------------|
+| Resident | kenbucog     | heheboi1232     |
+| Staff    | neilasedilla | neilkiller1232  |
 
 ## Features
 **Standard features (Project Development 1):** registration, login/logout,
